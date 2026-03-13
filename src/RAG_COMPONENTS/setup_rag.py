@@ -1,24 +1,36 @@
 import os
+from dotenv import load_dotenv
 from langchain_openai import OpenAIEmbeddings
 
+from langchain_qdrant import QdrantVectorStore,FastEmbedSparse , RetrievalMode
+from qdrant_client import QdrantClient,models
+from qdrant_client.http.models import Distance, VectorParams,SparseVectorParams
+PYENV = os.getenv("PYENV", "dev")
+
+load_dotenv(f".env.{PYENV}")
+load_dotenv()
+
+
 embeddings = OpenAIEmbeddings(model="text-embedding-3-large",api_key=os.getenv("OPENAI_KEY"))
-
-from langchain_qdrant import QdrantVectorStore
-from qdrant_client import QdrantClient
-from qdrant_client.http.models import Distance, VectorParams
-
-
+sparse_embeddings = FastEmbedSparse(model_name="Qdrant/bm25")
 client = QdrantClient(path="/tmp/langchain_qdrant")
 
 client.create_collection(
-    collection_name="demo_collection",
-    vectors_config=VectorParams(size=3072, distance=Distance.COSINE),
+    collection_name="my_documents",
+    vectors_config={"dense": VectorParams(size=3072, distance=Distance.COSINE)},
+    sparse_vectors_config={
+        "sparse": SparseVectorParams(index=models.SparseIndexParams(on_disk=False))
+    },
 )
 
-vector_store = QdrantVectorStore(
+qdrant = QdrantVectorStore(
     client=client,
-    collection_name="demo_collection",
+    collection_name="my_documents",
     embedding=embeddings,
+    sparse_embedding=sparse_embeddings,
+    retrieval_mode=RetrievalMode.HYBRID,
+    vector_name="dense",
+    sparse_vector_name="sparse",
 )
 
 from uuid import uuid4
@@ -89,6 +101,6 @@ documents = [
 ]
 uuids = [str(uuid4()) for _ in range(len(documents))]
 
-vector_store.add_documents(documents=documents, ids=uuids)
+qdrant.add_documents(documents=documents, ids=uuids)
 
 client.close()

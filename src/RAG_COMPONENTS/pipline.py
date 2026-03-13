@@ -7,22 +7,30 @@ load_dotenv(f".env.{PYENV}")
 load_dotenv()
 
 
-from qdrant_client import QdrantClient
-from langchain_qdrant import QdrantVectorStore
 from langchain_openai import OpenAIEmbeddings
 
-embeddings = OpenAIEmbeddings(model="text-embedding-3-large",api_key=os.getenv("OPENAI_KEY"))
+from langchain_qdrant import QdrantVectorStore,FastEmbedSparse , RetrievalMode
+from qdrant_client import QdrantClient,models
+from qdrant_client.http.models import Distance, VectorParams,SparseVectorParams
 
+embeddings = OpenAIEmbeddings(model="text-embedding-3-large",api_key=os.getenv("OPENAI_KEY"))
+sparse_embeddings = FastEmbedSparse(model_name="Qdrant/bm25")
 client = QdrantClient(path="/tmp/langchain_qdrant")
 
-vector_store = QdrantVectorStore(
-    client=client,
-    collection_name="demo_collection",
-    embedding=embeddings,
+
+qdrant = QdrantVectorStore(
+client=client,
+collection_name="my_documents",
+embedding=embeddings,
+sparse_embedding=sparse_embeddings,
+retrieval_mode=RetrievalMode.HYBRID,
+vector_name="dense",
+sparse_vector_name="sparse",
 )
 
 
-results = vector_store.similarity_search(
+
+results = qdrant.similarity_search(
     "LangChain provides abstractions to make working with LLMs easy", k=2
 )
 for res in results:
