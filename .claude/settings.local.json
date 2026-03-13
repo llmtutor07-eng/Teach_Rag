@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.venv/Scripts/python -c \"import langchain; print\\(langchain.__version__\\)\")",
+      "Bash(.venv/Scripts/python -c \"import langchain_community; print\\(langchain_community.__version__\\)\")"
+    ]
+  }
+}

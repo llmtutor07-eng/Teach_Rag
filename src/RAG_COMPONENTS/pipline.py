@@ -28,13 +28,21 @@ vector_name="dense",
 sparse_vector_name="sparse",
 )
 
-
+query="LangChain provides abstractions to make working with LLMs easy"
 
 results = qdrant.similarity_search(
-    "LangChain provides abstractions to make working with LLMs easy", k=2
+    query, k=2
 )
-for res in results:
-    print(f"* {res.page_content} [{res.metadata}]")
+
+print(results)
+
+from langchain_community.document_compressors import FlashrankRerank
+
+ranker = FlashrankRerank(model="ms-marco-MiniLM-L-12-v2", top_n=3)
+
+reranked_docs = ranker.compress_documents(documents=results, query=query)
+
+print(reranked_docs)
 
 client.close()
 
